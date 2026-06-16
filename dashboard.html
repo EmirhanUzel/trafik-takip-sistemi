@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trafik Sensör Dashboard</title>
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            color-scheme: dark;
+            --page: #101114;
+            --surface: #1a1c21;
+            --surface-2: #22252b;
+            --line: #343943;
+            --text: #f4f1ea;
+            --muted: #a9a39a;
+            --soft: #746f67;
+            --green: #3ddc97;
+            --yellow: #f6c85f;
+            --red: #ff6b6b;
+            --cyan: #5dd9c1;
+            --blue: #77a8ff;
+        }
+
+        body {
+            min-height: 100vh;
+            background:
+                linear-gradient(120deg, rgba(61, 220, 151, 0.12), transparent 34rem),
+                linear-gradient(300deg, rgba(255, 107, 107, 0.10), transparent 32rem),
+                var(--page);
+            color: var(--text);
+            font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+            padding: 28px;
+        }
+
+        .shell {
+            width: min(1180px, 100%);
+            margin: 0 auto;
+        }
+
+        header {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 20px;
+            align-items: start;
+            margin-bottom: 22px;
+        }
+
+        h1 {
+            font-size: clamp(1.6rem, 3vw, 2.4rem);
+            line-height: 1.05;
+            font-weight: 800;
+            letter-spacing: 0;
+        }
+
+        .subtitle {
+            margin-top: 10px;
+            color: var(--muted);
+            font-size: 0.95rem;
+        }
+
+        .live-panel {
+            min-width: 230px;
+            display: grid;
+            gap: 8px;
+            justify-items: end;
+            color: var(--muted);
+            font-size: 0.86rem;
+        }
+
+        .live-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 34px;
+            padding: 0 13px;
+            border: 1px solid rgba(61, 220, 151, 0.36);
+            border-radius: 999px;
+            background: rgba(61, 220, 151, 0.11);
+            color: #d9fff0;
+            font-weight: 700;
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            background: var(--green);
+            box-shadow: 0 0 0 5px rgba(61, 220, 151, 0.12);
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .metric {
+            min-height: 112px;
+            padding: 18px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: rgba(26, 28, 33, 0.9);
+        }
+
+        .metric-label {
+            color: var(--muted);
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            font-weight: 700;
+        }
+
+        .metric-value {
+            margin-top: 14px;
+            font-size: 1.85rem;
+            line-height: 1;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .metric-note {
+            margin-top: 10px;
+            color: var(--soft);
+            font-size: 0.82rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+            padding: 12px;
+            margin-bottom: 14px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: rgba(26, 28, 33, 0.72);
+        }
+
+        .filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .filter {
+            min-height: 36px;
+            padding: 0 13px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: var(--surface-2);
+            color: var(--muted);
+            cursor: pointer;
+            font: inherit;
+            font-size: 0.86rem;
+            font-weight: 700;
+        }
+
+        .filter:hover,
+        .filter.active {
+            border-color: rgba(93, 217, 193, 0.72);
+            color: var(--text);
+            background: rgba(93, 217, 193, 0.14);
+        }
+
+        .toolbar-meta {
+            color: var(--muted);
+            font-size: 0.86rem;
+            text-align: right;
+        }
+
+        .table-wrap {
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: rgba(26, 28, 33, 0.92);
+            overflow: hidden;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead th {
+            height: 48px;
+            padding: 0 18px;
+            background: #15171b;
+            color: var(--muted);
+            text-align: left;
+            font-size: 0.74rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        tbody tr {
+            border-top: 1px solid rgba(52, 57, 67, 0.72);
+        }
+
+        tbody tr:hover {
+            background: rgba(255, 255, 255, 0.035);
+        }
+
+        td {
+            padding: 16px 18px;
+            color: #dfd9cf;
+            font-size: 0.93rem;
+            vertical-align: middle;
+        }
+
+        .junction {
+            color: var(--text);
+            font-weight: 750;
+        }
+
+        .vehicle {
+            color: var(--blue);
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .time {
+            color: var(--muted);
+            font-family: Consolas, "Courier New", monospace;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .density {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 86px;
+            min-height: 30px;
+            padding: 0 11px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 850;
+            letter-spacing: 0.05em;
+        }
+
+        .density.high {
+            background: rgba(255, 107, 107, 0.13);
+            border: 1px solid rgba(255, 107, 107, 0.38);
+            color: #ffb0b0;
+        }
+
+        .density.medium {
+            background: rgba(246, 200, 95, 0.13);
+            border: 1px solid rgba(246, 200, 95, 0.38);
+            color: #ffe09b;
+        }
+
+        .density.low {
+            background: rgba(61, 220, 151, 0.13);
+            border: 1px solid rgba(61, 220, 151, 0.38);
+            color: #a9ffd9;
+        }
+
+        .density.other {
+            background: rgba(169, 163, 154, 0.12);
+            border: 1px solid rgba(169, 163, 154, 0.32);
+            color: var(--muted);
+        }
+
+        .empty-row td {
+            height: 210px;
+            text-align: center;
+            color: var(--soft);
+        }
+
+        .error {
+            color: #ffb0b0;
+        }
+
+        @media (max-width: 860px) {
+            body {
+                padding: 18px;
+            }
+
+            header {
+                grid-template-columns: 1fr;
+            }
+
+            .live-panel {
+                justify-items: start;
+            }
+
+            .metrics {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .toolbar {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .toolbar-meta {
+                text-align: left;
+            }
+        }
+
+        @media (max-width: 620px) {
+            .metrics {
+                grid-template-columns: 1fr;
+            }
+
+            .table-wrap {
+                overflow-x: auto;
+            }
+
+            table {
+                min-width: 660px;
+            }
+        }
+    </style>
+</head>
+<body>
+<main class="shell">
+    <header>
+        <div>
+            <h1>Trafik Sensör Dashboard</h1>
+            <p class="subtitle">AWS IoT Core verileri DynamoDB üzerinden gerçek zamanlı izleniyor.</p>
+        </div>
+        <div class="live-panel">
+            <div class="live-pill"><span class="live-dot"></span><span id="countdown">Bağlanıyor...</span></div>
+            <div>Son güncelleme: <strong id="lastUpdate">-</strong></div>
+        </div>
+    </header>
+
+    <section class="metrics" aria-label="Trafik özeti">
+        <div class="metric">
+            <div class="metric-label">Toplam Kayıt</div>
+            <div class="metric-value" id="totalCount">0</div>
+            <div class="metric-note" id="recordNote">Geçmiş ölçüm sayısı</div>
+        </div>
+        <div class="metric">
+            <div class="metric-label">Ortalama Araç</div>
+            <div class="metric-value" id="avgVehicles">0</div>
+            <div class="metric-note">Kayıt başına araç sayısı</div>
+        </div>
+        <div class="metric">
+            <div class="metric-label">Yoğun Kavşak</div>
+            <div class="metric-value" id="highCount">0</div>
+            <div class="metric-note">Yüksek yoğunluklu kayıt</div>
+        </div>
+        <div class="metric">
+            <div class="metric-label">Son Ölçüm</div>
+            <div class="metric-value" id="latestTime">-</div>
+            <div class="metric-note" id="latestJunction">Henüz veri yok</div>
+        </div>
+    </section>
+
+    <section class="toolbar" aria-label="Tablo araçları">
+        <div class="filters">
+            <button class="filter active" type="button" data-filter="ALL">Tümü</button>
+            <button class="filter" type="button" data-filter="YUKSEK">Yüksek</button>
+            <button class="filter" type="button" data-filter="ORTA">Orta</button>
+            <button class="filter" type="button" data-filter="DUSUK">Düşük</button>
+        </div>
+        <div class="toolbar-meta" id="recordCount">0 kavşak listeleniyor</div>
+    </section>
+
+    <section class="table-wrap" aria-label="Trafik kayıtları">
+        <table>
+            <thead>
+            <tr>
+                <th>Kavşak</th>
+                <th>Araç Sayısı</th>
+                <th>Saat</th>
+                <th>Yoğunluk</th>
+            </tr>
+            </thead>
+            <tbody id="tbody">
+            <tr class="empty-row"><td colspan="4">Veriler yükleniyor...</td></tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+
+<script>
+    const API = '/api/trafik';
+    const REFRESH = 10;
+
+    let remaining = REFRESH;
+    let rows = [];
+    let activeFilter = 'ALL';
+
+    const fields = {
+        tbody: document.getElementById('tbody'),
+        countdown: document.getElementById('countdown'),
+        lastUpdate: document.getElementById('lastUpdate'),
+        totalCount: document.getElementById('totalCount'),
+        avgVehicles: document.getElementById('avgVehicles'),
+        highCount: document.getElementById('highCount'),
+        latestTime: document.getElementById('latestTime'),
+        latestJunction: document.getElementById('latestJunction'),
+        recordCount: document.getElementById('recordCount'),
+        recordNote: document.getElementById('recordNote')
+    };
+
+    document.querySelectorAll('.filter').forEach(button => {
+        button.addEventListener('click', () => {
+            document.querySelectorAll('.filter').forEach(item => item.classList.remove('active'));
+            button.classList.add('active');
+            activeFilter = button.dataset.filter;
+            render();
+        });
+    });
+
+    function normalizeDensity(value) {
+        const normalized = String(value || '')
+            .toLocaleUpperCase('tr-TR')
+            .replaceAll('\u00dc', 'U')
+            .replaceAll('\u015e', 'S')
+            .replaceAll('\u011e', 'G')
+            .replaceAll('\u0130', 'I')
+            .replaceAll('\u00d6', 'O')
+            .replaceAll('\u00c7', 'C');
+
+        if (normalized.includes('YUKSEK')) return 'YUKSEK';
+        if (normalized.includes('ORTA')) return 'ORTA';
+        if (normalized.includes('DUSUK')) return 'DUSUK';
+        return normalized || 'BILINMIYOR';
+    }
+
+    function readRow(row) {
+        const density = row.yogunluk || row['yo\u011funluk'] || row['yoÄŸunluk'] || '';
+        const junction = row.kavsak || row['kav\u015fak'] || row['kavÅŸak'] || '';
+        const vehicles = row.arac_sayisi || row['ara\u00e7_say\u0131s\u0131'] || row['araÃ§_sayÄ±sÄ±'] || 0;
+
+        return {
+            junction,
+            vehicles: Number(vehicles) || 0,
+            time: row.saat || '',
+            timestamp: row.timestamp || '',
+            density,
+            densityKey: normalizeDensity(density)
+        };
+    }
+
+    function densityText(key) {
+        if (key === 'YUKSEK') return 'Yüksek';
+        if (key === 'ORTA') return 'Orta';
+        if (key === 'DUSUK') return 'Düşük';
+        return 'Bilinmiyor';
+    }
+
+    function densityClass(key) {
+        if (key === 'YUKSEK') return 'high';
+        if (key === 'ORTA') return 'medium';
+        if (key === 'DUSUK') return 'low';
+        return 'other';
+    }
+
+    function escapeHtml(value) {
+        return String(value)
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;')
+            .replaceAll('"', '&quot;')
+            .replaceAll("'", '&#039;');
+    }
+
+    async function fetchData() {
+        try {
+            const response = await fetch(API, { cache: 'no-store' });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+            const data = await response.json();
+        rows = Array.isArray(data) ? data.map(readRow).reverse() : [];
+            fields.lastUpdate.textContent = new Date().toLocaleTimeString('tr-TR');
+            render();
+        } catch (error) {
+            fields.tbody.innerHTML = `<tr class="empty-row"><td colspan="4" class="error">Veri alınamadı: ${escapeHtml(error.message)}</td></tr>`;
+            fields.recordCount.textContent = 'Bağlantı hatası';
+        }
+    }
+
+    function render() {
+        const latestRows = latestByJunction(rows);
+        const visibleRows = activeFilter === 'ALL'
+            ? latestRows
+            : latestRows.filter(row => row.densityKey === activeFilter);
+
+        updateMetrics(rows, visibleRows.length);
+
+        if (visibleRows.length === 0) {
+            fields.tbody.innerHTML = '<tr class="empty-row"><td colspan="4">Bu filtre için güncel kavşak kaydı bulunamadı.</td></tr>';
+            return;
+        }
+
+        fields.tbody.innerHTML = visibleRows.map(row => `
+            <tr>
+                <td class="junction">${escapeHtml(row.junction)}</td>
+                <td class="vehicle">${row.vehicles}</td>
+                <td class="time">${escapeHtml(row.time)}</td>
+                <td><span class="density ${densityClass(row.densityKey)}">${densityText(row.densityKey)}</span></td>
+            </tr>
+        `).join('');
+    }
+
+    function latestByJunction(allRows) {
+        const seen = new Set();
+        const latestRows = [];
+
+        const sortedRows = allRows.some(row => row.timestamp)
+            ? [...allRows].sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''))
+            : allRows;
+
+        for (const row of sortedRows) {
+            const key = row.junction || 'Bilinmeyen kavşak';
+            if (seen.has(key)) continue;
+            seen.add(key);
+            latestRows.push(row);
+        }
+
+        return latestRows;
+    }
+
+    function updateMetrics(allRows, visibleCount) {
+        const total = allRows.length;
+        const totalVehicles = allRows.reduce((sum, row) => sum + row.vehicles, 0);
+        const average = total ? Math.round(totalVehicles / total) : 0;
+        const high = allRows.filter(row => row.densityKey === 'YUKSEK').length;
+        const latest = allRows[0];
+
+        fields.totalCount.textContent = total;
+        fields.avgVehicles.textContent = average;
+        fields.highCount.textContent = high;
+        fields.latestTime.textContent = latest ? latest.time : '-';
+        fields.latestJunction.textContent = latest ? latest.junction : 'Henüz veri yok';
+        fields.recordCount.textContent = `${visibleCount} kavşak listeleniyor`;
+        fields.recordNote.textContent = total ? 'DynamoDB kayıtları' : 'Veri bekleniyor';
+    }
+
+    function tick() {
+        if (remaining <= 0) {
+            remaining = REFRESH;
+            fetchData();
+        }
+
+        fields.countdown.textContent = `${remaining}s sonra yenileniyor`;
+        remaining -= 1;
+    }
+
+    fetchData();
+    tick();
+    setInterval(tick, 1000);
+</script>
+</body>
+</html>
